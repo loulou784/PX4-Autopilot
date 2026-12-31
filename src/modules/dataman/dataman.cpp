@@ -506,6 +506,47 @@ _file_clear(dm_item_t item)
 
 	int result = 0;
 
+#if defined(__PX4_QNX)
+	/* Each file operation is a message to the filesystem process on QNX: work on blocks of items, not single items.
+	 * Only the dataman task gets here, so the buffer can be static. */
+	static uint8_t block[4096];
+	const size_t item_size = g_per_item_size_with_hdr[item];
+	const unsigned items_per_block = sizeof(block) / item_size;
+
+	if (items_per_block == 0) {
+		return -1;
+	}
+
+	for (unsigned i = 0; i < g_per_item_max_index[item]; i += items_per_block) {
+		const unsigned remaining = g_per_item_max_index[item] - i;
+		const size_t length = item_size * ((remaining < items_per_block) ? remaining : items_per_block);
+
+		const ssize_t bytes_read = pread(dm_operations_data.file.fd, block, length, offset);
+
+		if (bytes_read < 1) {
+			break;
+		}
+
+		/* Avoid SD flash wear by only doing writes where necessary */
+		bool modified = false;
+
+		for (ssize_t pos = 0; pos < bytes_read; pos += item_size) {
+			if (block[pos]) {
+				block[pos] = 0;
+				modified = true;
+			}
+		}
+
+		if (modified && pwrite(dm_operations_data.file.fd, block, bytes_read, offset) != bytes_read) {
+			result = -1;
+			break;
+		}
+
+		offset += length;
+	}
+
+#else
+
 	/* Clear all items of this type */
 	for (int i = 0; (unsigned)i < g_per_item_max_index[item]; i++) {
 		char buf[1];
@@ -537,6 +578,8 @@ _file_clear(dm_item_t item)
 
 		offset += g_per_item_size_with_hdr[item];
 	}
+
+#endif
 
 	/* Make sure data is actually written to physical media */
 	fsync(dm_operations_data.file.fd);
