@@ -30,11 +30,13 @@
 # POSSIBILITY OF SUCH DAMAGE.
 #
 ############################################################################
-# The gateware is shared with ArduPilot. The driver compares the FPGA with the VERSION and BUILD_ID of this file.
+# The gateware is shared with ArduPilot. The driver has the bitstream, and writes it to the FPGA if
+# that reports another VERSION or BUILD_ID.
 px4_add_git_submodule(TARGET git_icepilot_gateware PATH gateware)
+set(gateware_file ${CMAKE_CURRENT_SOURCE_DIR}/gateware/prebuilt/icepilot.bin)
 set(gateware_id_file ${CMAKE_CURRENT_SOURCE_DIR}/gateware/prebuilt/icepilot.id)
 
-if(NOT EXISTS ${gateware_id_file})
+if(NOT EXISTS ${gateware_id_file} OR NOT EXISTS ${gateware_file})
 	message(FATAL_ERROR "${gateware_id_file} is missing, run: git submodule update --init boards/icepilot/hat/icepilot_fpga/gateware")
 endif()
 
@@ -49,9 +51,12 @@ px4_add_module(
 	MODULE drivers__icepilot_fpga
 	MAIN icepilot_fpga
 	COMPILE_FLAGS
+		-DICEPILOT_GATEWARE_FILE="${gateware_file}"
 		-DICEPILOT_GATEWARE_VERSION=0x${CMAKE_MATCH_1}
 		-DICEPILOT_GATEWARE_BUILD_ID=0x${CMAKE_MATCH_2}
 	SRCS
+		IcePilotFlash.cpp
+		IcePilotFlash.hpp
 		IcePilotFpga.cpp
 		IcePilotFpga.hpp
 	MODULE_CONFIG
@@ -64,3 +69,5 @@ px4_add_module(
 		mixer_module
 		px4_work_queue
 	)
+
+set_source_files_properties(IcePilotFlash.cpp PROPERTIES OBJECT_DEPENDS ${gateware_file})

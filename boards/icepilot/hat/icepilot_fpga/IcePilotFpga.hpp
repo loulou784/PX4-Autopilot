@@ -93,6 +93,12 @@ public:
 	int read(uint8_t reg, uint16_t *values, unsigned count);
 	int write(uint8_t reg, const uint16_t *values, unsigned count);
 
+	/// Transfer to the configuration flash, while the FPGA is in reset
+	int exchange(uint8_t *buffer, unsigned length) { return transfer(buffer, buffer, length); }
+
+	/// The SPI driver works, even if the FPGA does not answer
+	bool available() const { return _available; }
+
 	uint16_t version() const { return _version; }
 	uint16_t buildId() const { return _build_id; }
 
@@ -100,6 +106,7 @@ protected:
 	int probe() override;
 
 private:
+	bool _available{false};
 	uint16_t _version{0};
 	uint16_t _build_id{0};
 };

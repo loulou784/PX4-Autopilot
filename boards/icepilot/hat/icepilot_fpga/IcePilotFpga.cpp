@@ -32,6 +32,7 @@
  ****************************************************************************/
 
 #include "IcePilotFpga.hpp"
+#include "IcePilotFlash.hpp"
 
 #include <board_config.h>
 #include <mathlib/mathlib.h>
@@ -90,11 +91,15 @@ int IcePilotFpgaRegisters::write(uint8_t reg, const uint16_t *values, unsigned c
 int IcePilotFpgaRegisters::probe()
 {
 	uint16_t id[3] {};
+	_version = 0;
+	_build_id = 0;
 
 	if (read(ID_LO, id, 3) != PX4_OK) {
 		PX4_ERR("no answer from the SPI driver");
 		return PX4_ERROR;
 	}
+
+	_available = true;
 
 	// "ICEP"
 	if (id[0] != 0x4349 || id[1] != 0x5045) {
@@ -146,7 +151,25 @@ bool IcePilotFpga::gatewareMatches() const
 
 int IcePilotFpga::init()
 {
-	const int ret = _fpga.init();
+	int ret = _fpga.init();
+
+	if (_fpga.available() && (ret != PX4_OK || !gatewareMatches())) {
+		if (ret == PX4_OK) {
+			PX4_WARN("FPGA has gateware %04x build %04x, this PX4 has %04x build %04x", _fpga.version(), _fpga.buildId(),
+				 ICEPILOT_GATEWARE_VERSION, ICEPILOT_GATEWARE_BUILD_ID);
+		}
+
+		IcePilotFlash flash{_fpga};
+		const int update_ret = flash.update();
+
+		if (update_ret == PX4_OK) {
+			ret = _fpga.init();
+
+		} else if (update_ret != -EBUSY) {
+			// the FPGA is in reset
+			return PX4_ERROR;
+		}
+	}
 
 	if (ret != PX4_OK) {
 		return ret;
@@ -155,8 +178,8 @@ int IcePilotFpga::init()
 	PX4_INFO("FPGA protocol %u.%u, build %04x", _fpga.version() >> 8, _fpga.version() & 0xFF, _fpga.buildId());
 
 	if (!gatewareMatches()) {
-		PX4_WARN("FPGA has gateware %04x build %04x, this PX4 was built with %04x build %04x", _fpga.version(),
-			 _fpga.buildId(), ICEPILOT_GATEWARE_VERSION, ICEPILOT_GATEWARE_BUILD_ID);
+		PX4_WARN("the FPGA does not have the gateware of this PX4 (%04x build %04x)", ICEPILOT_GATEWARE_VERSION,
+			 ICEPILOT_GATEWARE_BUILD_ID);
 	}
 
 	ChangeWorkQueue(px4::device_bus_to_wq(_fpga.get_device_id()));
@@ -479,6 +502,10 @@ int IcePilotFpga::print_usage(const char *reason)
 		R"DESCR_STR(
 ### Description
 Driver for the FPGA of the IcePilot HAT: 16 PWM outputs at 50 Hz, PPM RC input, safety button and LED, RGB LED and buzzer.
+
+At startup, it writes the gateware that is built into PX4 to the flash of the FPGA if the FPGA has another one.
+This takes a few seconds, and needs the CAN driver to be stopped because that uses the same SPI bus. If it fails, the
+FPGA is held in reset, and the driver does not start.
 )DESCR_STR");
 
 	PRINT_MODULE_USAGE_NAME("icepilot_fpga", "driver");
