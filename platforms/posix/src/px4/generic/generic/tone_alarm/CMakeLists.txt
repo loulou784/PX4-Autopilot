@@ -31,8 +31,15 @@
 #
 ############################################################################
 
+# a board can have its own buzzer
+set(TONE_ALARM_INTERFACE ToneAlarmInterface.cpp)
+
+if(EXISTS "${PX4_BOARD_DIR}/src/ToneAlarmInterface.cpp")
+	set(TONE_ALARM_INTERFACE ${PX4_BOARD_DIR}/src/ToneAlarmInterface.cpp)
+endif()
+
 px4_add_library(arch_tone_alarm
-	ToneAlarmInterface.cpp
+	${TONE_ALARM_INTERFACE}
 )
 
 if(APPLE)
