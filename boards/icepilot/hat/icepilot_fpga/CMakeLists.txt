@@ -30,9 +30,27 @@
 # POSSIBILITY OF SUCH DAMAGE.
 #
 ############################################################################
+# The gateware is shared with ArduPilot. The driver compares the FPGA with the VERSION and BUILD_ID of this file.
+px4_add_git_submodule(TARGET git_icepilot_gateware PATH gateware)
+set(gateware_id_file ${CMAKE_CURRENT_SOURCE_DIR}/gateware/prebuilt/icepilot.id)
+
+if(NOT EXISTS ${gateware_id_file})
+	message(FATAL_ERROR "${gateware_id_file} is missing, run: git submodule update --init boards/icepilot/hat/icepilot_fpga/gateware")
+endif()
+
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${gateware_id_file})
+file(READ ${gateware_id_file} gateware_id)
+
+if(NOT gateware_id MATCHES "^([0-9A-Fa-f]+) ([0-9A-Fa-f]+)")
+	message(FATAL_ERROR "${gateware_id_file}: expected VERSION and BUILD_ID in hex")
+endif()
+
 px4_add_module(
 	MODULE drivers__icepilot_fpga
 	MAIN icepilot_fpga
+	COMPILE_FLAGS
+		-DICEPILOT_GATEWARE_VERSION=0x${CMAKE_MATCH_1}
+		-DICEPILOT_GATEWARE_BUILD_ID=0x${CMAKE_MATCH_2}
 	SRCS
 		IcePilotFpga.cpp
 		IcePilotFpga.hpp
@@ -41,6 +59,7 @@ px4_add_module(
 	DEPENDS
 		arch_tone_alarm
 		drivers__device
+		git_icepilot_gateware
 		led
 		mixer_module
 		px4_work_queue

@@ -36,7 +36,7 @@
  *
  * Driver for the FPGA of the IcePilot HAT: 16 PWM outputs, PPM RC input, safety button and LED, RGB LED and buzzer.
  *
- * The registers are described in docs/spi-protocol.md of the IcePilot gateware, protocol version 2.x.
+ * The registers are described in gateware/docs/spi-protocol.md, protocol version 2.x.
  */
 
 #pragma once
@@ -140,6 +140,7 @@ private:
 
 	void Run() override;
 
+	bool gatewareMatches() const;
 	void readStatus();
 	void writeOutputs();
 	void writeControls();

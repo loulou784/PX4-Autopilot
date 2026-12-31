@@ -121,3 +121,6 @@
 [submodule "src/lib/ulog_cpp"]
 	path = src/lib/ulog_cpp
 	url = https://github.com/PX4/ulog_cpp.git
+[submodule "boards/icepilot/hat/icepilot_fpga/gateware"]
+	path = boards/icepilot/hat/icepilot_fpga/gateware
+	url = https://github.com/loulou784/icepilot-gateware.git

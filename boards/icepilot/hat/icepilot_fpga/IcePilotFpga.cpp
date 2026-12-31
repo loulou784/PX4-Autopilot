@@ -139,6 +139,11 @@ IcePilotFpga::~IcePilotFpga()
 	perf_free(_fpga_resets);
 }
 
+bool IcePilotFpga::gatewareMatches() const
+{
+	return _fpga.version() == ICEPILOT_GATEWARE_VERSION && _fpga.buildId() == ICEPILOT_GATEWARE_BUILD_ID;
+}
+
 int IcePilotFpga::init()
 {
 	const int ret = _fpga.init();
@@ -148,6 +153,11 @@ int IcePilotFpga::init()
 	}
 
 	PX4_INFO("FPGA protocol %u.%u, build %04x", _fpga.version() >> 8, _fpga.version() & 0xFF, _fpga.buildId());
+
+	if (!gatewareMatches()) {
+		PX4_WARN("FPGA has gateware %04x build %04x, this PX4 was built with %04x build %04x", _fpga.version(),
+			 _fpga.buildId(), ICEPILOT_GATEWARE_VERSION, ICEPILOT_GATEWARE_BUILD_ID);
+	}
 
 	ChangeWorkQueue(px4::device_bus_to_wq(_fpga.get_device_id()));
 	updateParams();
@@ -412,6 +422,7 @@ int IcePilotFpga::print_status()
 {
 	PX4_INFO("FPGA protocol %u.%u, build %04x, clock %.3f MHz%s", _fpga.version() >> 8, _fpga.version() & 0xFF,
 		 _fpga.buildId(), (double)(_clock_scale * NOMINAL_CLOCK_HZ * 1e-6f), _clock_valid ? "" : " (not measured yet)");
+	PX4_INFO("gateware %s", gatewareMatches() ? "matches this PX4" : "differs from the one of this PX4");
 	PX4_INFO("outputs %s%s, safety button %s", (_status & IcePilotFpgaRegisters::STATUS_SERVO_OE) ? "enabled" : "disabled",
 		 (_status & IcePilotFpgaRegisters::STATUS_WDT_TRIPPED) ? " (watchdog)" : "",
 		 (_status & IcePilotFpgaRegisters::STATUS_SAFETY_SW) ? "pressed" : "released");
