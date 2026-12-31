@@ -146,6 +146,11 @@ void Server::_pthread_key_destructor(void *arg)
 void
 Server::_server_main()
 {
+#ifdef __PX4_QNX
+	// threads do not inherit a name on QNX
+	pthread_setname_np(pthread_self(), "px4_server");
+#endif
+
 	// The list of file descriptors to watch.
 	std::vector<pollfd> poll_fds;
 
@@ -245,6 +250,10 @@ Server::_server_main()
 void
 *Server::_handle_client(void *arg)
 {
+#ifdef __PX4_QNX
+	pthread_setname_np(pthread_self(), "px4_client");
+#endif
+
 	FILE *out = (FILE *)arg;
 	int fd = fileno(out);
 

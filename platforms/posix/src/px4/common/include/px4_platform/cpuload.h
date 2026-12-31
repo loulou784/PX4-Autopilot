@@ -33,7 +33,11 @@
 
 #pragma once
 
+#if defined(__PX4_QNX)
+#define CONFIG_FS_PROCFS_MAX_TASKS 128
+#else
 #define CONFIG_FS_PROCFS_MAX_TASKS 64
+#endif
 
 __BEGIN_DECLS
 

@@ -52,6 +52,10 @@
 #include <sys/times.h>
 #endif
 
+#if defined(__PX4_QNX)
+#include <px4_platform/qnx_system_load.h>
+#endif
+
 namespace load_mon
 {
 
@@ -99,7 +103,7 @@ private:
 	/* calculate usage directly from clock ticks on Linux */
 	clock_t _last_total_time_stamp{};
 	clock_t _last_spent_time_stamp{};
-#elif defined(__PX4_NUTTX)
+#elif defined(__PX4_NUTTX) || defined(__PX4_QNX)
 	hrt_abstime _last_idle_time {0};
 	hrt_abstime _last_idle_time_sample{0};
 #endif

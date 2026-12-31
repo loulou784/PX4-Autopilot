@@ -163,6 +163,24 @@ void LoadMon::cpuload()
 	// compute system load
 	const float interval = now - _last_idle_time_sample;
 	const float interval_idletime = total_runtime - _last_idle_time;
+#elif defined(__PX4_QNX)
+	// The kernel counts real time, which is not hrt_absolute_time() with lockstep
+	struct timespec ts;
+	system_clock_gettime(CLOCK_MONOTONIC, &ts);
+	const hrt_abstime now = ts_to_abstime(&ts);
+	hrt_abstime total_runtime = 0;
+	const bool idle_time_valid = qnx_idle_time(&total_runtime);
+
+	if (_last_idle_time_sample == 0 || now <= _last_idle_time_sample) {
+		// Just get the time in the first iteration */
+		_last_idle_time = total_runtime;
+		_last_idle_time_sample = now;
+		return;
+	}
+
+	// compute system load, over all CPUs
+	const float interval = (now - _last_idle_time_sample) * qnx_num_cpus();
+	const float interval_idletime = total_runtime - _last_idle_time;
 #endif
 
 	cpuload_s cpuload{};
@@ -232,6 +250,11 @@ void LoadMon::cpuload()
 	struct mallinfo mem = mallinfo();
 	cpuload.ram_usage = (float)mem.uordblks / mem.arena;
 	cpuload.load = 1.f - interval_idletime / interval;
+#elif defined(__PX4_QNX)
+	uint64_t ram_used = 0;
+	uint64_t ram_total = 0;
+	cpuload.ram_usage = qnx_ram(&ram_used, &ram_total) ? (float)ram_used / ram_total : -1.f;
+	cpuload.load = idle_time_valid ? math::constrain(1.f - interval_idletime / interval, 0.f, 1.f) : -1.f;
 #elif defined(__PX4_QURT)
 	cpuload.ram_usage = 0.0f;
 	cpuload.load = px4muorb_get_cpu_load() / 100.0f;
@@ -244,7 +267,7 @@ void LoadMon::cpuload()
 #if defined(__PX4_LINUX)
 	_last_total_time_stamp = total_time_stamp;
 	_last_spent_time_stamp = spent_time_stamp;
-#elif defined(__PX4_NUTTX)
+#elif defined(__PX4_NUTTX) || defined(__PX4_QNX)
 	_last_idle_time = total_runtime;
 	_last_idle_time_sample = now;
 #endif
