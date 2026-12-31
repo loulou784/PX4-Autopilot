@@ -36,6 +36,8 @@
 #include "nuttx/SPI.hpp"
 #elif defined(__PX4_QURT)
 #include "qurt/SPI.hpp"
+#elif defined(__PX4_QNX)
+#include "qnx/SPI.hpp"
 #else
 #include "posix/SPI.hpp"
 #endif

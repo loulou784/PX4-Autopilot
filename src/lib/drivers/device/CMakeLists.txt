@@ -44,6 +44,11 @@ elseif((${PX4_PLATFORM} MATCHES "qurt"))
 	list(APPEND SRCS_PLATFORM qurt/I2C.cpp)
 	list(APPEND SRCS_PLATFORM qurt/SPI.cpp)
 	list(APPEND SRCS_PLATFORM qurt/uart.c)
+elseif(QNXNTO)
+	list(APPEND SRCS_PLATFORM
+		qnx/I2C.cpp
+		qnx/SPI.cpp
+	)
 elseif(UNIX AND NOT APPLE) #TODO: add linux PX4 platform type
 	# Linux I2Cdev and SPIdev
 	list(APPEND SRCS_PLATFORM
