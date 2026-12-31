@@ -322,8 +322,8 @@ WorkQueueManagerRun(int, char **)
 #endif
 
 			// priority
-#if defined(__PX4_ZEPHYR)
-			// a PX4 priority, which the platform maps to Zephyr's
+#if defined(__PX4_ZEPHYR) || defined(__PX4_QNX)
+			// a PX4 priority, the OS maximum is either mapped (Zephyr) or reserved for the kernel (QNX)
 			int sched_priority = SCHED_PRIORITY_MAX + wq->relative_priority;
 #else
 			int sched_priority = sched_get_priority_max(PX4_WQ_SCHED_POLICY) + wq->relative_priority;
@@ -350,6 +350,16 @@ WorkQueueManagerRun(int, char **)
 			if (ret_getschedparam != 0) {
 				PX4_ERR("getting sched param for %s failed (%i)", wq->name, ret_getschedparam);
 			}
+
+#if defined(__PX4_QNX)
+			// without this the policy and priority below are ignored and inherited from the manager
+			int ret_setinheritsched = pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
+
+			if (ret_setinheritsched != 0) {
+				PX4_ERR("failed to set explicit sched (%i)", ret_setinheritsched);
+			}
+
+#endif
 
 			// schedule policy FIFO
 			int ret_setschedpolicy = pthread_attr_setschedpolicy(&attr, SCHED_FIFO);

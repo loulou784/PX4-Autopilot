@@ -5,4 +5,6 @@ px4_add_module(
 		dyn.cpp
 	)
 
-target_link_libraries(systemcmds__dyn PUBLIC dl)
+if(NOT QNXNTO) # part of libc on QNX
+	target_link_libraries(systemcmds__dyn PUBLIC dl)
+endif()

@@ -47,8 +47,8 @@
  */
 static inline int mavlink_dirent_type(const char *dir, const struct dirent *entry)
 {
-#if defined(__PX4_ZEPHYR)
-	// struct dirent has no d_type on Zephyr
+#if defined(__PX4_ZEPHYR) || defined(__PX4_QNX)
+	// struct dirent has no d_type on Zephyr and QNX
 	char path[PATH_MAX];
 	struct stat st;
 	const int ret = snprintf(path, sizeof(path), "%s/%s", dir, entry->d_name);

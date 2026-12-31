@@ -41,7 +41,7 @@
 # define CONFIG_CDCACM_PRODUCTID 0
 #endif
 
-#if defined(__PX4_LINUX)
+#if defined(__PX4_LINUX) || defined(__PX4_QNX)
 #include <sys/utsname.h>
 #endif
 
@@ -306,7 +306,7 @@ uint32_t px4_os_version(void)
 {
 #if defined(__PX4_DARWIN) || defined(__PX4_CYGWIN) || defined(__PX4_QURT)
 	return 0; //TODO: implement version for Darwin, Cygwin, QuRT
-#elif defined(__PX4_LINUX)
+#elif defined(__PX4_LINUX) || defined(__PX4_QNX)
 	struct utsname name;
 
 	if (uname(&name) == 0) {
@@ -350,6 +350,8 @@ const char *px4_os_name(void)
 	return "Darwin";
 #elif defined(__PX4_LINUX)
 	return "Linux";
+#elif defined(__PX4_QNX)
+	return "QNX";
 #elif defined(__PX4_QURT)
 	return "QuRT";
 #elif defined(__PX4_NUTTX)

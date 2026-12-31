@@ -69,11 +69,16 @@ target_link_libraries(px4
 		parameters
 )
 
-if((NOT APPLE) AND (NOT ANDROID))
+if(QNXNTO)
+	target_sources(px4 PRIVATE src/px4/qnx/usleep.cpp)
+
+	# rt and pthread are part of libc, sockets are not
+	target_link_libraries(px4 PRIVATE socket)
+elseif((NOT APPLE) AND (NOT ANDROID))
 	target_link_libraries(px4 PRIVATE rt)
 endif()
 
-if(NOT ANDROID)
+if((NOT ANDROID) AND (NOT QNXNTO))
 	target_link_libraries(px4 PRIVATE pthread)
 endif()
 

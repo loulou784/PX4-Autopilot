@@ -255,6 +255,14 @@ function(px4_os_add_flags)
 
 	include_directories(platforms/posix/include)
 
+	if(QNXNTO)
+		add_definitions(
+			-D__PX4_QNX
+			-D_QNX_SOURCE
+			)
+		include_directories(${PX4_SOURCE_DIR}/platforms/posix/src/px4/qnx/include)
+	endif()
+
 	if ("${PX4_BOARD}" MATCHES "sitl")
 
 		if(UNIX AND APPLE)
@@ -273,7 +281,7 @@ function(px4_os_add_flags)
 				-D__USE_LINUX_IOCTL_DEFS
 				-U__CUSTOM_FILE_IO__
 				)
-		else()
+		elseif(NOT QNXNTO)
 			add_definitions(-D__PX4_LINUX)
 		endif()
 

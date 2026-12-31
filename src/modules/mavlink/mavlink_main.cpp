@@ -793,7 +793,7 @@ Mavlink::mavlink_open_uart(const int baud, const char *uart_name, const FLOW_CON
 		return -1;
 	}
 
-#if defined(__PX4_LINUX) || defined(__PX4_DARWIN) || defined(__PX4_CYGWIN)
+#if defined(__PX4_LINUX) || defined(__PX4_DARWIN) || defined(__PX4_CYGWIN) || defined(__PX4_QNX)
 	/* Put in raw mode */
 	cfmakeraw(&uart_config);
 #endif
@@ -1041,8 +1041,8 @@ void Mavlink::find_broadcast_address()
 	struct ifconf ifconf;
 	int ret;
 
-#if defined(__APPLE__) && defined(__MACH__) || defined(__CYGWIN__)
-	// On Mac, we can't determine the required buffer
+#if defined(__APPLE__) && defined(__MACH__) || defined(__CYGWIN__) || defined(__PX4_QNX)
+	// On Mac and QNX, we can't determine the required buffer
 	// size in advance, so we just use what tends to work.
 	ifconf.ifc_len = 1024;
 #else
@@ -1088,8 +1088,8 @@ void Mavlink::find_broadcast_address()
 	// `continue` and `break`.
 	for (;
 	     offset < (int)ifconf.ifc_len;
-#if defined(__APPLE__) && defined(__MACH__)
-	     // On Mac, to get to next entry in buffer, jump by the size of
+#if defined(__APPLE__) && defined(__MACH__) || defined(__PX4_QNX)
+	     // On Mac and QNX (BSD network stack), to get to next entry in buffer, jump by the size of
 	     // the interface name size plus whatever is greater, either the
 	     // sizeof sockaddr or ifr_addr.sa_len.
 	     offset += IF_NAMESIZE

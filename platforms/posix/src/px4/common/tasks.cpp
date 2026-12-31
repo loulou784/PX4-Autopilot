@@ -209,6 +209,19 @@ px4_task_t px4_task_spawn_cmd(const char *name, int scheduler, int priority, int
 	priority = SCHED_PRIORITY_DEFAULT;
 #endif
 
+#ifdef __PX4_QNX
+
+	/* Offsets from SCHED_PRIORITY_DEFAULT can leave the narrower QNX range. Keep the maximum for the
+	 * tasks that ask for it explicitly. */
+	if (priority > SCHED_PRIORITY_MAX) {
+		priority = SCHED_PRIORITY_MAX - 1;
+
+	} else if (priority < SCHED_PRIORITY_MIN) {
+		priority = SCHED_PRIORITY_MIN;
+	}
+
+#endif
+
 	param.sched_priority = priority;
 
 	rv = pthread_attr_setschedparam(&attr, &param);

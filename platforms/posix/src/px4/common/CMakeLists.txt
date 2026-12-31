@@ -37,6 +37,12 @@ add_subdirectory(lockstep_scheduler)
 
 set(EXTRA_DEPENDS)
 
+if(QNXNTO)
+	set(PRINT_LOAD_SRC ../qnx/print_load.cpp)
+else()
+	set(PRINT_LOAD_SRC print_load.cpp)
+endif()
+
 add_library(px4_layer
 	px4_posix_impl.cpp
 	tasks.cpp
@@ -46,7 +52,7 @@ add_library(px4_layer
 	lib_crc32.c
 	drv_hrt.cpp
 	cpuload.cpp
-	print_load.cpp
+	${PRINT_LOAD_SRC}
 	${PX4_SOURCE_DIR}/platforms/common/Serial.cpp
 	SerialImpl.cpp
 )

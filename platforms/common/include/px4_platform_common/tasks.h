@@ -78,6 +78,14 @@ typedef int px4_task_t;
 #define SCHED_PRIORITY_MIN sched_get_priority_min(SCHED_FIFO)
 #define SCHED_PRIORITY_DEFAULT (((sched_get_priority_max(SCHED_FIFO) - sched_get_priority_min(SCHED_FIFO)) / 2) + sched_get_priority_min(SCHED_FIFO))
 
+#elif defined(__PX4_QNX)
+
+// sched_get_priority_max() returns 255 on QNX, where the top is reserved for the kernel (clock, IPI).
+// 63 is the highest priority a process can use without the PROCMGR_AID_PRIORITY ability.
+#define SCHED_PRIORITY_MAX 63
+#define SCHED_PRIORITY_MIN 1
+#define SCHED_PRIORITY_DEFAULT 32
+
 #elif defined(__PX4_QURT)
 
 #define SCHED_PRIORITY_MAX 255

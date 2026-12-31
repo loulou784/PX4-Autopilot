@@ -75,6 +75,11 @@ else()
 		set(c_flags_with_includes "${c_flags_with_includes} -Wno-cast-align -D__PX4_NUTTX")
 	endif()
 
+	if(QNXNTO)
+		# The client relies on headers that include sys/socket.h indirectly on Linux
+		set(c_flags_with_includes "${c_flags_with_includes} -D_QNX_SOURCE -include sys/socket.h")
+	endif()
+
 	# Match UXRCE_DDS_CLIENT_UDP in uxrce_dds_client.h: NuttX targets without Ethernet have no UDP transport
 	if(PX4_PLATFORM STREQUAL "nuttx" AND NOT CONFIG_NET_ETHERNET)
 		set(uclient_profile_udp OFF)
